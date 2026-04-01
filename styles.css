@@ -1,0 +1,155 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f7fb;
+  --panel: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --line: #d1d5db;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --danger: #b91c1c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app {
+  max-width: 1000px;
+  margin: 2rem auto;
+  padding: 1rem;
+}
+
+.app-header h1 {
+  margin-bottom: 0.4rem;
+}
+
+.app-header p {
+  margin-top: 0;
+  color: var(--muted);
+}
+
+.controls,
+.add-section,
+.draft-controls,
+.order {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+label {
+  font-weight: 700;
+}
+
+select,
+input,
+textarea,
+button {
+  font: inherit;
+}
+
+select,
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem;
+  background: #fff;
+}
+
+button {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(0.95);
+}
+
+.inline-row {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.inline-row input {
+  flex: 1;
+}
+
+.sections {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.section-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.8rem;
+}
+
+.section-card.dragging {
+  opacity: 0.5;
+  border-color: var(--accent);
+}
+
+.drop-indicator {
+  height: 0;
+  border-top: 3px solid var(--accent);
+  border-radius: 999px;
+  margin: -2px 4px;
+}
+
+.section-header {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+.section-title {
+  font-weight: 700;
+}
+
+.section-body {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.delete-btn {
+  background: #fff;
+  color: var(--danger);
+  border: 1px solid #fecaca;
+}
+
+.order p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.status {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  min-height: 1.2rem;
+}

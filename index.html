@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OPORD Builder</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <h1>Army OPORD Builder</h1>
+        <p>Generate and customize operational order sections by organization level.</p>
+      </header>
+
+      <section class="controls" aria-label="Template controls">
+        <label for="orgLevel">Organizational Level</label>
+        <select id="orgLevel">
+          <option value="platoon">Platoon</option>
+          <option value="company">Company</option>
+          <option value="battalion">Battalion</option>
+          <option value="brigade">Brigade</option>
+        </select>
+
+        <button id="loadTemplateBtn" type="button">Load Template</button>
+      </section>
+
+      <section class="add-section" aria-label="Add custom section">
+        <label for="newSectionTitle">Add Section</label>
+        <div class="inline-row">
+          <input
+            id="newSectionTitle"
+            type="text"
+            placeholder="Section title (e.g., Risk Mitigation)"
+          />
+          <button id="addSectionBtn" type="button">Add</button>
+        </div>
+      </section>
+
+      <section class="draft-controls" aria-label="Draft file controls">
+        <p>Save your current draft as JSON or load a saved draft file.</p>
+        <div class="inline-row">
+          <button id="saveDraftBtn" type="button">Save Draft JSON</button>
+          <button id="loadDraftBtn" type="button">Load Draft JSON</button>
+          <button id="clearAutosaveBtn" type="button">Clear Autosave</button>
+          <input id="loadDraftInput" type="file" accept=".json,application/json" hidden />
+        </div>
+        <div class="inline-row">
+          <button id="exportPdfBtn" type="button">Download PDF</button>
+          <button id="exportDocxBtn" type="button">Download DOCX</button>
+        </div>
+        <p id="draftStatus" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="order" aria-label="Section ordering instructions">
+        <p>Drag and drop sections to reorder them.</p>
+      </section>
+
+      <section id="sectionsContainer" class="sections" aria-label="OPORD sections"></section>
+    </main>
+
+    <template id="sectionTemplate">
+      <article class="section-card" draggable="true">
+        <div class="section-header">
+          <input class="section-title" type="text" />
+          <button class="delete-btn" type="button" aria-label="Delete section">Delete</button>
+        </div>
+        <textarea
+          class="section-body"
+          rows="8"
+          placeholder="Enter section content..."
+        ></textarea>
+      </article>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
