@@ -15,6 +15,9 @@ A lightweight web app for drafting Army Operational Orders (OPORDs).
 - Autosave draft data locally in the browser and restore it on refresh.
 - Download the current OPORD as PDF.
 - Download the current OPORD as DOCX.
+- Collapse or expand major OPORD sections for easier long-document navigation.
+- Jump directly to major sections (Situation, Mission, Execution, Sustainment, Command and Signal).
+- Visual color accents and larger headers for the five major OPORD paragraphs.
 
 ## Run locally
 

@@ -25,18 +25,6 @@
         <button id="loadTemplateBtn" type="button">Load Template</button>
       </section>
 
-      <section class="add-section" aria-label="Add custom section">
-        <label for="newSectionTitle">Add Section</label>
-        <div class="inline-row">
-          <input
-            id="newSectionTitle"
-            type="text"
-            placeholder="Section title (e.g., Risk Mitigation)"
-          />
-          <button id="addSectionBtn" type="button">Add</button>
-        </div>
-      </section>
-
       <section class="draft-controls" aria-label="Draft file controls">
         <p>Save your current draft as JSON or load a saved draft file.</p>
         <div class="inline-row">
@@ -56,6 +44,23 @@
         <p>Drag and drop sections to reorder them.</p>
       </section>
 
+      <section class="view-controls" aria-label="Section view controls">
+        <div class="inline-row">
+          <button id="expandAllBtn" type="button">Expand All</button>
+          <button id="collapseAllBtn" type="button">Collapse to Major Sections</button>
+        </div>
+        <div class="inline-row">
+          <select id="jumpToMajorSelect" aria-label="Jump to major section">
+            <option value="1">Jump: 1. Situation</option>
+            <option value="2">Jump: 2. Mission</option>
+            <option value="3">Jump: 3. Execution</option>
+            <option value="4">Jump: 4. Sustainment</option>
+            <option value="5">Jump: 5. Command and Signal</option>
+          </select>
+          <button id="jumpToMajorBtn" type="button">Go</button>
+        </div>
+      </section>
+
       <section id="sectionsContainer" class="sections" aria-label="OPORD sections"></section>
     </main>
 
@@ -72,6 +77,8 @@
         ></textarea>
       </article>
     </template>
+
+    <button id="scrollTopBtn" class="scroll-top-btn" type="button" aria-label="Scroll back to top">Scroll to Top</button>
 
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>

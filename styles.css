@@ -37,9 +37,9 @@ body {
 }
 
 .controls,
-.add-section,
 .draft-controls,
-.order {
+.order,
+.view-controls {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -103,11 +103,58 @@ button:hover {
   gap: 0.8rem;
 }
 
+.insert-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 20px;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+
+.insert-slot-line {
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+  opacity: 0.35;
+}
+
+.insert-slot-btn {
+  border-radius: 999px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.9);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.insert-slot-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.insert-slot:hover .insert-slot-btn {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.insert-slot:hover .insert-slot-hint {
+  opacity: 1;
+}
+
 .section-card {
   background: var(--panel);
   border: 1px solid var(--line);
+  border-left: 6px solid transparent;
   border-radius: 10px;
   padding: 0.8rem;
+  position: relative;
 }
 
 .section-card.dragging {
@@ -132,6 +179,57 @@ button:hover {
   font-weight: 700;
 }
 
+.section-card.major-section .section-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+}
+
+.section-card.major-1 {
+  border-left-color: #2563eb;
+}
+
+.section-card.major-2 {
+  border-left-color: #16a34a;
+}
+
+.section-card.major-3 {
+  border-left-color: #ca8a04;
+}
+
+.section-card.major-4 {
+  border-left-color: #7c3aed;
+}
+
+.section-card.major-5 {
+  border-left-color: #dc2626;
+}
+
+.section-card.hidden-by-collapse {
+  display: none;
+}
+
+.major-toggle {
+  position: absolute;
+  left: -14px;
+  top: 18px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.major-collapsed-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-style: italic;
+}
+
 .section-body {
   resize: vertical;
   min-height: 120px;
@@ -152,4 +250,24 @@ button:hover {
   margin: 0.6rem 0 0;
   color: var(--muted);
   min-height: 1.2rem;
+}
+
+.scroll-top-btn {
+  position: fixed;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 1000;
+  border-radius: 999px;
+  padding: 0.65rem 0.9rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.scroll-top-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }

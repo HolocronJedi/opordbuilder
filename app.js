@@ -58,20 +58,24 @@ const templatesByLevel = {
 const sectionsContainer = document.getElementById("sectionsContainer");
 const orgLevelSelect = document.getElementById("orgLevel");
 const loadTemplateBtn = document.getElementById("loadTemplateBtn");
-const addSectionBtn = document.getElementById("addSectionBtn");
-const newSectionTitleInput = document.getElementById("newSectionTitle");
 const sectionTemplate = document.getElementById("sectionTemplate");
 const saveDraftBtn = document.getElementById("saveDraftBtn");
 const loadDraftBtn = document.getElementById("loadDraftBtn");
 const clearAutosaveBtn = document.getElementById("clearAutosaveBtn");
 const exportPdfBtn = document.getElementById("exportPdfBtn");
 const exportDocxBtn = document.getElementById("exportDocxBtn");
+const expandAllBtn = document.getElementById("expandAllBtn");
+const collapseAllBtn = document.getElementById("collapseAllBtn");
+const jumpToMajorSelect = document.getElementById("jumpToMajorSelect");
+const jumpToMajorBtn = document.getElementById("jumpToMajorBtn");
+const scrollTopBtn = document.getElementById("scrollTopBtn");
 const loadDraftInput = document.getElementById("loadDraftInput");
 const draftStatus = document.getElementById("draftStatus");
 const AUTOSAVE_KEY = "opordbuilder.autosave.v1";
 let autosaveTimer = null;
 const dropIndicator = document.createElement("div");
 dropIndicator.className = "drop-indicator";
+const collapsedMajors = { 1: false, 2: false, 3: false, 4: false, 5: false };
 
 function createSectionCard(section) {
   const node = sectionTemplate.content.firstElementChild.cloneNode(true);
@@ -84,10 +88,172 @@ function createSectionCard(section) {
 
   deleteBtn.addEventListener("click", () => {
     node.remove();
+    applyMajorSectionView();
+    scheduleAutosave();
   });
 
   wireDragAndDrop(node);
   return node;
+}
+
+function createInsertSlot(referenceCard) {
+  const slot = document.createElement("div");
+  slot.className = "insert-slot";
+  slot.setAttribute("aria-label", "Insert section here");
+
+  const lineLeft = document.createElement("div");
+  lineLeft.className = "insert-slot-line";
+  const lineRight = document.createElement("div");
+  lineRight.className = "insert-slot-line";
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "insert-slot-btn";
+  button.textContent = "+";
+  button.setAttribute("aria-label", "Add section here");
+
+  const hint = document.createElement("span");
+  hint.className = "insert-slot-hint";
+  hint.textContent = "Add section here";
+
+  button.addEventListener("click", () => {
+    const userTitle = window.prompt("Section title", "New Custom Section");
+    if (userTitle === null) {
+      return;
+    }
+    const title = userTitle.trim() || "New Custom Section";
+    const parentMajor = getMajorForInsertion(referenceCard);
+    if (parentMajor) {
+      collapsedMajors[parentMajor] = false;
+    }
+    const card = createSectionCard({ title, body: "" });
+    if (referenceCard && referenceCard.parentElement === sectionsContainer) {
+      sectionsContainer.insertBefore(card, referenceCard);
+    } else {
+      sectionsContainer.appendChild(card);
+    }
+    applyMajorSectionView();
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    card.querySelector(".section-title").focus();
+    setDraftStatus(`Section "${title}" added.`);
+    scheduleAutosave();
+  });
+
+  slot.append(lineLeft, button, hint, lineRight);
+  return slot;
+}
+
+function refreshInsertSlots() {
+  sectionsContainer.querySelectorAll(".insert-slot").forEach((slot) => slot.remove());
+  const cards = [...sectionsContainer.querySelectorAll(".section-card:not(.hidden-by-collapse)")];
+  cards.forEach((card) => {
+    sectionsContainer.insertBefore(createInsertSlot(card), card);
+  });
+  sectionsContainer.appendChild(createInsertSlot(null));
+}
+
+function getMajorForInsertion(referenceCard) {
+  const allCards = [...sectionsContainer.querySelectorAll(".section-card")];
+  const refIndex = referenceCard ? allCards.indexOf(referenceCard) : allCards.length;
+  for (let i = refIndex - 1; i >= 0; i -= 1) {
+    const titleInput = allCards[i].querySelector(".section-title");
+    const major = parseMajorNumberFromTitle(titleInput.value);
+    if (major) {
+      return major;
+    }
+  }
+  return null;
+}
+
+function parseMajorNumberFromTitle(title) {
+  const match = String(title || "").trim().match(/^([1-5])\.\s+/);
+  return match ? Number(match[1]) : null;
+}
+
+function applyMajorSectionView() {
+  const cards = [...sectionsContainer.querySelectorAll(".section-card")];
+  const cardMajors = [];
+  const hiddenCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let activeMajor = null;
+
+  cards.forEach((card, index) => {
+    const titleInput = card.querySelector(".section-title");
+    const major = parseMajorNumberFromTitle(titleInput.value);
+    if (major) {
+      activeMajor = major;
+    }
+    cardMajors[index] = major || activeMajor;
+  });
+
+  cards.forEach((card, index) => {
+    const titleInput = card.querySelector(".section-title");
+    const major = parseMajorNumberFromTitle(titleInput.value);
+    const cardMajor = cardMajors[index];
+    const existingToggle = card.querySelector(".major-toggle");
+    const existingHint = card.querySelector(".major-collapsed-hint");
+
+    card.classList.remove(
+      "major-section",
+      "major-1",
+      "major-2",
+      "major-3",
+      "major-4",
+      "major-5",
+      "hidden-by-collapse"
+    );
+    delete card.dataset.majorNumber;
+
+    if (major) {
+      card.classList.add("major-section", `major-${major}`);
+      card.dataset.majorNumber = String(major);
+
+      if (!existingToggle) {
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "major-toggle";
+        toggleBtn.addEventListener("click", () => {
+          collapsedMajors[major] = !collapsedMajors[major];
+          applyMajorSectionView();
+        });
+        card.appendChild(toggleBtn);
+      }
+    } else if (existingToggle) {
+      existingToggle.remove();
+    }
+
+    if (!major && cardMajor && collapsedMajors[cardMajor]) {
+      card.classList.add("hidden-by-collapse");
+      hiddenCounts[cardMajor] += 1;
+    }
+
+    if (major) {
+      if (!existingHint) {
+        const hint = document.createElement("p");
+        hint.className = "major-collapsed-hint";
+        card.appendChild(hint);
+      }
+    } else if (existingHint) {
+      existingHint.remove();
+    }
+  });
+
+  cards.forEach((card) => {
+    const major = Number(card.dataset.majorNumber);
+    if (!major) {
+      return;
+    }
+    const toggleBtn = card.querySelector(".major-toggle");
+    const hint = card.querySelector(".major-collapsed-hint");
+    const collapsed = collapsedMajors[major];
+    const hiddenCount = hiddenCounts[major];
+
+    toggleBtn.textContent = collapsed ? ">" : "v";
+    toggleBtn.setAttribute("aria-label", collapsed ? "Expand section" : "Collapse section");
+
+    hint.textContent = hiddenCount > 0 ? `${hiddenCount} subsections hidden` : "";
+    hint.style.display = collapsed && hiddenCount > 0 ? "block" : "none";
+  });
+  refreshInsertSlots();
 }
 
 function loadTemplate(level) {
@@ -96,16 +262,7 @@ function loadTemplate(level) {
   templateSections.forEach((section) => {
     sectionsContainer.appendChild(createSectionCard(section));
   });
-}
-
-function addCustomSection() {
-  const rawTitle = newSectionTitleInput.value.trim();
-  const title = rawTitle || "New Custom Section";
-  const card = createSectionCard({ title, body: "" });
-  sectionsContainer.appendChild(card);
-  newSectionTitleInput.value = "";
-  card.querySelector(".section-title").focus();
-  scheduleAutosave();
+  applyMajorSectionView();
 }
 
 function setDraftStatus(message, isError = false) {
@@ -126,6 +283,7 @@ function loadSectionsFromDraft(sections) {
   sections.forEach((section) => {
     sectionsContainer.appendChild(createSectionCard(section));
   });
+  applyMajorSectionView();
 }
 
 function buildDraftPayload() {
@@ -584,6 +742,7 @@ function wireDragAndDrop(card) {
     if (dropIndicator.parentElement === sectionsContainer) {
       sectionsContainer.insertBefore(draggingEl, dropIndicator);
       clearDropIndicator();
+      applyMajorSectionView();
       scheduleAutosave();
     }
   });
@@ -593,8 +752,6 @@ loadTemplateBtn.addEventListener("click", () => {
   loadTemplate(orgLevelSelect.value);
   scheduleAutosave();
 });
-
-addSectionBtn.addEventListener("click", addCustomSection);
 
 saveDraftBtn.addEventListener("click", downloadDraftJson);
 
@@ -617,9 +774,45 @@ exportDocxBtn.addEventListener("click", () => {
     setDraftStatus("DOCX export failed. Please try again.", true);
   });
 });
+expandAllBtn.addEventListener("click", () => {
+  Object.keys(collapsedMajors).forEach((key) => {
+    collapsedMajors[key] = false;
+  });
+  applyMajorSectionView();
+});
+
+collapseAllBtn.addEventListener("click", () => {
+  Object.keys(collapsedMajors).forEach((key) => {
+    collapsedMajors[key] = true;
+  });
+  applyMajorSectionView();
+});
+
+jumpToMajorBtn.addEventListener("click", () => {
+  const major = jumpToMajorSelect.value;
+  const target = sectionsContainer.querySelector(`.section-card.major-section[data-major-number="${major}"]`);
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
+
+scrollTopBtn.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+window.addEventListener("scroll", () => {
+  if (window.scrollY > 280) {
+    scrollTopBtn.classList.add("visible");
+  } else {
+    scrollTopBtn.classList.remove("visible");
+  }
+});
 
 sectionsContainer.addEventListener("input", (event) => {
   if (event.target.closest(".section-card")) {
+    if (event.target.classList.contains("section-title")) {
+      applyMajorSectionView();
+    }
     scheduleAutosave();
   }
 });
@@ -644,14 +837,8 @@ sectionsContainer.addEventListener("drop", (event) => {
   if (dropIndicator.parentElement === sectionsContainer) {
     sectionsContainer.insertBefore(draggingEl, dropIndicator);
     clearDropIndicator();
+    applyMajorSectionView();
     scheduleAutosave();
-  }
-});
-
-newSectionTitleInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    addCustomSection();
   }
 });
 
