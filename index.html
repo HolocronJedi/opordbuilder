@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OPORD Builder</title>
+    <meta
+      name="description"
+      content="Free web tool for drafting Army operational orders (OPORDs). Load an FM 5-0-aligned template for platoon through brigade, edit and reorder sections, and export to PDF or DOCX. Runs entirely in your browser."
+    />
+    <meta property="og:title" content="OPORD Builder" />
+    <meta
+      property="og:description"
+      content="Draft Army OPORDs in your browser: FM 5-0-aligned templates for platoon through brigade, with PDF and DOCX export. No account, no server — everything stays on your device."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://opordbuilder.com/" />
+    <link rel="canonical" href="https://opordbuilder.com/" />
+    <meta name="twitter:card" content="summary" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0e0b'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='20' font-weight='700' fill='%233ddc84' text-anchor='middle'%3E%3E_%3C/text%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -22,7 +39,7 @@
           <option value="brigade">Brigade</option>
         </select>
 
-        <button id="loadTemplateBtn" type="button">Load Template</button>
+        <button id="loadTemplateBtn" class="btn-primary" type="button">Load Template</button>
       </section>
 
       <section class="draft-controls" aria-label="Draft file controls">
@@ -34,8 +51,8 @@
           <input id="loadDraftInput" type="file" accept=".json,application/json" hidden />
         </div>
         <div class="inline-row">
-          <button id="exportPdfBtn" type="button">Download PDF</button>
-          <button id="exportDocxBtn" type="button">Download DOCX</button>
+          <button id="exportPdfBtn" class="btn-primary" type="button">Download PDF</button>
+          <button id="exportDocxBtn" class="btn-primary" type="button">Download DOCX</button>
         </div>
         <p id="draftStatus" class="status" role="status" aria-live="polite"></p>
       </section>
@@ -80,8 +97,16 @@
 
     <button id="scrollTopBtn" class="scroll-top-btn" type="button" aria-label="Scroll back to top">Scroll to Top</button>
 
-    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"
+      integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"
+      integrity="sha384-4xaIisuLEy2lo2HkB2C4rEf7v8jbTb2kuogX6TkuEt9feTWKBSFSOzsqNNbV+sKh"
+      crossorigin="anonymous"
+    ></script>
     <script src="app.js"></script>
   </body>
 </html>

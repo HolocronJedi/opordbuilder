@@ -36,3 +36,7 @@ Then visit `http://localhost:8080`.
 - `index.html` - page structure and controls
 - `styles.css` - layout and visual styles
 - `app.js` - templates and interactive behavior
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,58 +1,164 @@
-function buildFm50Template(echelonLabel) {
-  return [
-    { title: "1. Situation", body: `Operational environment and factors impacting the ${echelonLabel} operation.` },
-    { title: "a. Area of Interest", body: "Describe area of interest and impacts to mission." },
-    { title: "b. Assigned Area", body: "Describe assigned area with key operational boundaries." },
-    { title: "(1) Terrain", body: "Describe terrain effects on friendly/enemy operations." },
-    { title: "(2) Weather", body: "Describe weather impacts on operations and sustainment." },
-    { title: "c. Enemy Forces", body: "Composition, disposition, strength, and probable COAs." },
-    { title: "d. Friendly Forces", body: "Higher, adjacent, and supporting units impacting operation." },
-    { title: "(1) Higher Headquarters Two Levels Up", body: "Mission and intent two echelons above." },
-    { title: "(2) Higher Headquarters One Level Up", body: "Mission, intent, and concept one echelon above." },
-    { title: "(3) Missions of Adjacent Units", body: "Missions of adjacent/supporting units with significant impact." },
-    { title: "e. Interagency, Intergovernmental, and Nongovernmental Organizations", body: "Organizations with significant role in assigned area." },
-    { title: "f. Civil Considerations", body: "Critical civil factors impacting operations." },
-    { title: "g. Assumptions", body: "Planning assumptions used for this order." },
-    { title: "2. Mission", body: `${echelonLabel} mission statement (who, what, when, where, and why).` },
-    { title: "3. Execution", body: "How the commander intends to accomplish the mission." },
-    { title: "a. Commander's Intent", body: "Purpose, key tasks, and end state." },
-    { title: "b. Concept of Operations", body: "Sequence of actions and phasing to achieve end state." },
-    { title: "(1) Scheme of Maneuver", body: "Employment of maneuver units and purpose." },
-    { title: "(2) Scheme of Intelligence", body: "How intelligence supports operations by priority." },
-    { title: "(3) Scheme of Information Collection", body: "Reconnaissance/surveillance support and objectives." },
-    { title: "(4) Scheme of Fires", body: "Fires priorities, allocation, and restrictions." },
-    { title: "(5) Scheme of Protection", body: "Protection priorities by unit/area and critical measures." },
-    { title: "(6) Scheme of Engineering", body: "Mobility, countermobility, survivability, and geospatial support." },
-    { title: "(7) Scheme of Air and Missile Defense", body: "Air and missile defense support priorities and controls." },
-    { title: "c. Tasks to Subordinate Units", body: "Task each subordinate with who/what/when/where/why." },
-    { title: "d. Coordinating Instructions", body: "Instructions applying to two or more units." },
-    { title: "(1) Operational Timeline", body: "Effective time and key event timings." },
-    { title: "(2) Commander's Critical Information Requirements", body: "CCIR to include PIR and FFIR." },
-    { title: "(3) Essential Elements of Friendly Information", body: "EEFI requirements." },
-    { title: "(4) Fire Support Coordination Measures", body: "Critical FSCMs and controls." },
-    { title: "(5) Airspace Coordinating Measures", body: "Critical ACMs and controls." },
-    { title: "(6) Rules of Engagement", body: "ROE (or RUF for domestic operations)." },
-    { title: "(7) Risk Reduction Control Measures", body: "Mission-specific risk controls and fratricide prevention." },
-    { title: "(8) Personnel Recovery Coordination Measures", body: "Recovery guidance and special measures." },
-    { title: "(9) Themes and Messages", body: "Themes/messages to emphasize and to avoid." },
-    { title: "(10) Other Coordinating Instructions", body: "Additional instructions applicable to multiple units." },
-    { title: "4. Sustainment", body: "Scheme of sustainment and priorities by unit/area." },
-    { title: "a. Logistics", body: "Classes of supply, distribution, maintenance, and movement support." },
-    { title: "b. Personnel", body: "Personnel services support and unit-strength maintenance." },
-    { title: "c. Health Service Support", body: "Treatment, evacuation, and medical logistics support." },
-    { title: "d. Financial Management", body: "Funding responsibilities and unique financial procedures." },
-    { title: "5. Command and Signal", body: "Command relationships and communications concept." },
-    { title: "a. Command", body: "Commander's location and succession of command." },
-    { title: "b. Command Posts", body: "Command post locations, functions, and control responsibilities." },
-    { title: "c. Signal", body: "PACE communications plan and critical signal guidance." }
-  ];
+const ECHELON_LABELS = { platoon: "Platoon", company: "Company", battalion: "Battalion", brigade: "Brigade" };
+const ALL_ECHELONS = ["platoon", "company", "battalion", "brigade"];
+const ONE_LEVEL_UP = { platoon: "company", company: "battalion", battalion: "brigade", brigade: "division" };
+const TWO_LEVELS_UP = { platoon: "battalion", company: "brigade", battalion: "division", brigade: "corps" };
+const SUBORDINATE_PLURAL = {
+  platoon: "squads and fire teams",
+  company: "platoons",
+  battalion: "companies",
+  brigade: "battalions"
+};
+const SUBORDINATE_LEADER = {
+  platoon: "squad leader",
+  company: "platoon leader",
+  battalion: "company commander",
+  brigade: "battalion commander"
+};
+
+// Master list of doctrinal OPORD sections. `echelons` gates which organizational
+// levels include the section; numbering (1./a./(1)) is regenerated per echelon
+// after filtering so paragraphs stay sequential regardless of what's included.
+const OPORD_MASTER_SECTIONS = [
+  { depth: 0, echelons: ALL_ECHELONS, title: "Situation",
+    body: (label) => `Operational environment and factors impacting the ${label} operation.` },
+  { depth: 1, echelons: ["company", "battalion", "brigade"], title: "Area of Interest",
+    body: "Describe the area of interest and its impact on the mission." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Assigned Area",
+    body: "Describe the assigned area of operations, including key boundaries and control measures." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Terrain",
+    body: (label, level) => level === "platoon"
+      ? "Key terrain, observation/fields of fire, cover/concealment, obstacles, and avenues of approach (OAKOC) as briefed to squads."
+      : "Describe terrain effects on friendly and enemy operations using OAKOC." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Weather",
+    body: "Describe weather impacts on visibility, mobility, and sustainment operations." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Enemy Forces",
+    body: (label, level) => level === "platoon"
+      ? "Known or templated enemy composition, disposition, strength, and most likely/most dangerous course of action facing the platoon."
+      : "Composition, disposition, strength, and probable courses of action." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Friendly Forces",
+    body: (label, level) => `Mission and intent of the ${ONE_LEVEL_UP[level]} headquarters, and locations/tasks of adjacent and supporting units.` },
+  { depth: 2, echelons: ["battalion", "brigade"], title: "Higher Headquarters Two Levels Up",
+    body: (label, level) => `Mission and intent of the ${TWO_LEVELS_UP[level]} headquarters, two echelons above.` },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Higher Headquarters One Level Up",
+    body: (label, level) => `Mission, intent, and concept of the ${ONE_LEVEL_UP[level]} headquarters, one echelon above.` },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Missions of Adjacent Units",
+    body: "Missions of adjacent and supporting units with significant impact on this operation." },
+  { depth: 1, echelons: ["battalion", "brigade"], title: "Interagency, Intergovernmental, and Nongovernmental Organizations",
+    body: "Organizations with a significant role in the assigned area and coordination requirements." },
+  { depth: 1, echelons: ["company", "battalion", "brigade"], title: "Civil Considerations",
+    body: "Critical civil considerations (ASCOPE) impacting operations in the area." },
+  { depth: 1, echelons: ["battalion", "brigade"], title: "Assumptions",
+    body: "Planning assumptions used for this order." },
+  { depth: 0, echelons: ALL_ECHELONS, title: "Mission",
+    body: (label) => `${label} mission statement: who, what (task), when, where, and why (purpose).` },
+  { depth: 0, echelons: ALL_ECHELONS, title: "Execution",
+    body: "How the commander intends to accomplish the mission from start to end state." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Commander's Intent",
+    body: "Expanded purpose, key tasks, and end state." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Concept of Operations",
+    body: "Sequence of actions and phasing to achieve the end state." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Scheme of Maneuver",
+    body: (label, level) => `Employment of ${SUBORDINATE_PLURAL[level]} and the purpose of each element's actions.` },
+  { depth: 2, echelons: ["battalion", "brigade"], title: "Scheme of Intelligence",
+    body: "How intelligence collection and analysis supports operations by priority." },
+  { depth: 2, echelons: ["company", "battalion", "brigade"], title: "Scheme of Information Collection",
+    body: "Reconnaissance and surveillance support, named areas of interest, and collection objectives." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Scheme of Fires",
+    body: (label, level) => level === "platoon"
+      ? "Organic and supporting indirect fire priorities (mortars, close air support requests) and triggers."
+      : "Fires priorities, allocation, and restrictions across the operation." },
+  { depth: 2, echelons: ["company", "battalion", "brigade"], title: "Scheme of Protection",
+    body: "Protection priorities by unit or area and critical protection measures." },
+  { depth: 2, echelons: ["battalion", "brigade"], title: "Scheme of Engineering",
+    body: "Mobility, countermobility, survivability, and geospatial engineer support." },
+  { depth: 2, echelons: ["brigade"], title: "Scheme of Air and Missile Defense",
+    body: "Air and missile defense priorities, coverage, and control measures." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Tasks to Subordinate Units",
+    body: (label, level) => `Task each ${SUBORDINATE_PLURAL[level]} with who, what, when, where, and why.` },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Coordinating Instructions",
+    body: "Instructions that apply to two or more subordinate units." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Operational Timeline",
+    body: "Effective time and key event timings (rehearsals, inspections, movement, LD time)." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Commander's Critical Information Requirements",
+    body: "CCIR to include PIR and FFIR." },
+  { depth: 2, echelons: ["battalion", "brigade"], title: "Essential Elements of Friendly Information",
+    body: "EEFI requirements to protect from enemy collection." },
+  { depth: 2, echelons: ["company", "battalion", "brigade"], title: "Fire Support Coordination Measures",
+    body: "Critical FSCMs and controls." },
+  { depth: 2, echelons: ["battalion", "brigade"], title: "Airspace Coordinating Measures",
+    body: "Critical ACMs and controls." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Rules of Engagement",
+    body: "ROE (or RUF for domestic operations)." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Risk Reduction Control Measures",
+    body: "Mission-specific risk controls and fratricide prevention." },
+  { depth: 2, echelons: ["battalion", "brigade"], title: "Personnel Recovery Coordination Measures",
+    body: "Recovery guidance and special coordination measures." },
+  { depth: 2, echelons: ["brigade"], title: "Themes and Messages",
+    body: "Themes/messages to emphasize and to avoid in support of information operations." },
+  { depth: 2, echelons: ALL_ECHELONS, title: "Other Coordinating Instructions",
+    body: "Additional instructions applicable to multiple units." },
+  { depth: 0, echelons: ALL_ECHELONS, title: "Sustainment",
+    body: "Scheme of sustainment and priorities by unit/area." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Logistics",
+    body: (label, level) => level === "platoon"
+      ? "Ammunition, water, and resupply triggers/locations; casualty and equipment evacuation."
+      : "Classes of supply, distribution, maintenance, and movement support." },
+  { depth: 1, echelons: ["company", "battalion", "brigade"], title: "Personnel",
+    body: "Personnel services support and unit-strength maintenance." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Health Service Support",
+    body: (label, level) => level === "platoon"
+      ? "Casualty evacuation plan, combat lifesaver coverage, and 9-line medevac procedures."
+      : "Treatment, evacuation, and medical logistics support." },
+  { depth: 1, echelons: ["brigade"], title: "Financial Management",
+    body: "Funding responsibilities, contracting authority, and unique financial procedures." },
+  { depth: 0, echelons: ALL_ECHELONS, title: "Command and Signal",
+    body: "Command relationships and the communications concept supporting the operation." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Command",
+    body: (label, level) => `Commander's location during the operation and succession of command down to ${SUBORDINATE_LEADER[level]}.` },
+  { depth: 1, echelons: ["company", "battalion", "brigade"], title: "Command Posts",
+    body: "Command post locations, functions, and control responsibilities." },
+  { depth: 1, echelons: ALL_ECHELONS, title: "Signal",
+    body: (label, level) => level === "platoon"
+      ? "Platoon net frequency, call signs, challenge and password, and lost-comms plan."
+      : "PACE communications plan and critical signal guidance." }
+];
+
+function labelForDepth(depth, counters) {
+  if (depth === 0) {
+    return `${counters[0]}.`;
+  }
+  if (depth === 1) {
+    return `${toAlphabet(counters[1])}.`;
+  }
+  return `(${counters[2]})`;
+}
+
+function buildEchelonTemplate(level) {
+  const label = ECHELON_LABELS[level];
+  const counters = [0, 0, 0];
+  const sections = [];
+
+  OPORD_MASTER_SECTIONS.forEach((section) => {
+    if (!section.echelons.includes(level)) {
+      return;
+    }
+    counters[section.depth] += 1;
+    for (let d = section.depth + 1; d < counters.length; d += 1) {
+      counters[d] = 0;
+    }
+    const prefix = labelForDepth(section.depth, counters);
+    const body = typeof section.body === "function" ? section.body(label, level) : section.body;
+    sections.push({ title: `${prefix} ${section.title}`, body });
+  });
+
+  return sections;
 }
 
 const templatesByLevel = {
-  platoon: buildFm50Template("Platoon"),
-  company: buildFm50Template("Company"),
-  battalion: buildFm50Template("Battalion"),
-  brigade: buildFm50Template("Brigade")
+  platoon: buildEchelonTemplate("platoon"),
+  company: buildEchelonTemplate("company"),
+  battalion: buildEchelonTemplate("battalion"),
+  brigade: buildEchelonTemplate("brigade")
 };
 
 const sectionsContainer = document.getElementById("sectionsContainer");
