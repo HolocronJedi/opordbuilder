@@ -179,8 +179,6 @@ const loadDraftInput = document.getElementById("loadDraftInput");
 const draftStatus = document.getElementById("draftStatus");
 const AUTOSAVE_KEY = "opordbuilder.autosave.v1";
 let autosaveTimer = null;
-const dropIndicator = document.createElement("div");
-dropIndicator.className = "drop-indicator";
 const collapsedMajors = { 1: false, 2: false, 3: false, 4: false, 5: false };
 
 function createSectionCard(section) {
@@ -198,8 +196,47 @@ function createSectionCard(section) {
     scheduleAutosave();
   });
 
-  wireDragAndDrop(node);
+  node.querySelector(".move-up-btn").addEventListener("click", () => moveSection(node, -1));
+  node.querySelector(".move-down-btn").addEventListener("click", () => moveSection(node, 1));
   return node;
+}
+
+// A collapsed major's hidden subsections sit directly after it in the DOM;
+// they must travel with the header or they get orphaned onto another major.
+function collapsedChildrenOf(card) {
+  const children = [];
+  let next = card.nextElementSibling;
+  while (next) {
+    if (next.classList.contains("section-card")) {
+      if (!next.classList.contains("hidden-by-collapse")) {
+        break;
+      }
+      children.push(next);
+    }
+    next = next.nextElementSibling;
+  }
+  return children;
+}
+
+// Moves one step among *visible* cards so a collapsed group's hidden
+// subsections are skipped rather than swapped with invisibly.
+function moveSection(card, direction) {
+  const visibleCards = [...sectionsContainer.querySelectorAll(".section-card:not(.hidden-by-collapse)")];
+  const target = visibleCards[visibleCards.indexOf(card) + direction];
+  if (!target) {
+    return;
+  }
+  const group = [card, ...collapsedChildrenOf(card)];
+  if (direction < 0) {
+    group.forEach((el) => target.before(el));
+  } else {
+    const targetGroup = collapsedChildrenOf(target);
+    const anchor = targetGroup.length > 0 ? targetGroup[targetGroup.length - 1] : target;
+    group.reverse().forEach((el) => anchor.after(el));
+  }
+  applyMajorSectionView();
+  scheduleAutosave();
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function createInsertSlot(referenceCard) {
@@ -802,52 +839,20 @@ function loadDraftFromFile(file) {
   reader.readAsText(file);
 }
 
-let draggingEl = null;
-
-function clearDropIndicator() {
-  if (dropIndicator.parentElement) {
-    dropIndicator.remove();
-  }
-}
-
-function positionDropIndicator(targetCard, pointerY) {
-  const rect = targetCard.getBoundingClientRect();
-  const placeBefore = pointerY < rect.top + rect.height / 2;
-  if (placeBefore) {
-    targetCard.before(dropIndicator);
-  } else {
-    targetCard.after(dropIndicator);
-  }
-}
-
-function wireDragAndDrop(card) {
-  card.addEventListener("dragstart", () => {
-    draggingEl = card;
-    card.classList.add("dragging");
-  });
-
-  card.addEventListener("dragend", () => {
-    card.classList.remove("dragging");
-    clearDropIndicator();
-    draggingEl = null;
-  });
-
-  card.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    if (draggingEl && draggingEl !== card) {
-      positionDropIndicator(card, event.clientY);
-    }
-  });
-
-  card.addEventListener("drop", (event) => {
-    event.preventDefault();
-    if (!draggingEl) {
-      return;
-    }
-
-    if (dropIndicator.parentElement === sectionsContainer) {
-      sectionsContainer.insertBefore(draggingEl, dropIndicator);
-      clearDropIndicator();
+if (window.Sortable) {
+  let draggedCollapsedChildren = [];
+  new Sortable(sectionsContainer, {
+    handle: ".drag-handle",
+    draggable: ".section-card",
+    animation: 150,
+    ghostClass: "sortable-ghost",
+    chosenClass: "sortable-chosen",
+    onStart: (event) => {
+      draggedCollapsedChildren = collapsedChildrenOf(event.item);
+    },
+    onEnd: (event) => {
+      draggedCollapsedChildren.reverse().forEach((el) => event.item.after(el));
+      draggedCollapsedChildren = [];
       applyMajorSectionView();
       scheduleAutosave();
     }
@@ -919,31 +924,6 @@ sectionsContainer.addEventListener("input", (event) => {
     if (event.target.classList.contains("section-title")) {
       applyMajorSectionView();
     }
-    scheduleAutosave();
-  }
-});
-
-sectionsContainer.addEventListener("dragover", (event) => {
-  event.preventDefault();
-  if (!draggingEl) {
-    return;
-  }
-
-  const overCard = event.target.closest(".section-card");
-  if (!overCard) {
-    sectionsContainer.appendChild(dropIndicator);
-  }
-});
-
-sectionsContainer.addEventListener("drop", (event) => {
-  event.preventDefault();
-  if (!draggingEl) {
-    return;
-  }
-  if (dropIndicator.parentElement === sectionsContainer) {
-    sectionsContainer.insertBefore(draggingEl, dropIndicator);
-    clearDropIndicator();
-    applyMajorSectionView();
     scheduleAutosave();
   }
 });

@@ -285,17 +285,56 @@ button.btn-primary:hover {
   opacity: 0.6;
 }
 
-.section-card.dragging {
-  opacity: 0.5;
+.section-card.sortable-ghost {
+  opacity: 0.4;
   border-color: var(--accent);
 }
 
-.drop-indicator {
-  height: 0;
-  border-top: 3px solid var(--accent);
-  border-radius: 999px;
-  margin: -2px 4px;
-  box-shadow: 0 0 10px var(--accent-glow);
+.section-card.sortable-chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--panel-raised);
+  color: var(--muted);
+  font-size: 1rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.drag-handle:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.reorder-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.move-btn {
+  padding: 0 0.5rem;
+  flex: 1;
+  font-size: 0.6rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.move-btn:hover {
+  color: var(--accent);
 }
 
 .section-header {

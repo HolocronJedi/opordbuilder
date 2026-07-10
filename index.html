@@ -82,8 +82,13 @@
     </main>
 
     <template id="sectionTemplate">
-      <article class="section-card" draggable="true">
+      <article class="section-card">
         <div class="section-header">
+          <span class="drag-handle" aria-hidden="true" title="Drag to reorder">&#9776;</span>
+          <div class="reorder-btns">
+            <button class="move-btn move-up-btn" type="button" aria-label="Move section up">&#9650;</button>
+            <button class="move-btn move-down-btn" type="button" aria-label="Move section down">&#9660;</button>
+          </div>
           <input class="section-title" type="text" />
           <button class="delete-btn" type="button" aria-label="Delete section">Delete</button>
         </div>
@@ -105,6 +110,11 @@
     <script
       src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"
       integrity="sha384-4xaIisuLEy2lo2HkB2C4rEf7v8jbTb2kuogX6TkuEt9feTWKBSFSOzsqNNbV+sKh"
+      crossorigin="anonymous"
+    ></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"
+      integrity="sha384-HZZ/fukV+9G8gwTNjN7zQDG0Sp7MsZy5DDN6VfY3Be7V9dvQpEpR2jF2HlyFUUjU"
       crossorigin="anonymous"
     ></script>
     <script src="app.js"></script>
